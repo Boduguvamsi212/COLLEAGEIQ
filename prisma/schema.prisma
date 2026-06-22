@@ -1,0 +1,150 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id               String            @id @default(uuid())
+  email            String            @unique
+  password         String
+  name             String
+  role             String            @default("USER")
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  savedColleges    SavedCollege[]
+  savedComparisons SavedComparison[]
+  reviews          Review[]
+  questions        QAPost[]
+  answers          QAAnswer[]
+}
+
+model College {
+  id           String         @id @default(uuid())
+  name         String
+  logoUrl      String?
+  coverUrl     String?
+  location     String
+  state        String
+  type         String // IIT, NIT, AIIMS, Private, Central, etc.
+  established  Int
+  rating       Float          @default(0.0)
+  fees         Int // Average annual fees
+  overview     String
+  campusSize   String?
+  studentRatio String?        @default("1:15")
+  genderRatio  String?        @default("60:40")
+  website      String?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  courses      Course[]
+  placements   Placement[]
+  reviews      Review[]
+  cutoffs      Cutoff[]
+  savedBy      SavedCollege[]
+  qaPosts      QAPost[]
+}
+
+model Course {
+  id        String   @id @default(uuid())
+  collegeId String
+  college   College  @relation(fields: [collegeId], references: [id], onDelete: Cascade)
+  name      String // Computer Science and Engineering, MBA, MBBS, Mechanical Engineering, etc.
+  degree    String // B.Tech, M.Tech, MBA, MBBS, B.Sc
+  duration  String // 4 Years, 2 Years, 5.5 Years
+  fees      Int // Annual fee
+  seats     Int?
+  createdAt DateTime @default(now())
+}
+
+model Placement {
+  id                  String   @id @default(uuid())
+  collegeId           String
+  college             College  @relation(fields: [collegeId], references: [id], onDelete: Cascade)
+  year                Int
+  highestPackage      Float // in LPA
+  averagePackage      Float // in LPA
+  medianPackage       Float // in LPA
+  placementPercentage Float // percentage, e.g., 95.0
+  recruitersCount     Int?
+  topRecruiters       String // comma-separated values, e.g., "Google, Microsoft, Amazon"
+  createdAt           DateTime @default(now())
+}
+
+model Review {
+  id              String   @id @default(uuid())
+  userId          String
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  collegeId       String
+  college         College  @relation(fields: [collegeId], references: [id], onDelete: Cascade)
+  rating          Float
+  title           String
+  content         String
+  pros            String? // Comma-separated or newline-separated
+  cons            String? // Comma-separated or newline-separated
+  academicRating  Float    @default(4.0)
+  placementRating Float    @default(4.0)
+  campusRating    Float    @default(4.0)
+  createdAt       DateTime @default(now())
+}
+
+model Cutoff {
+  id         String   @id @default(uuid())
+  collegeId  String
+  college    College  @relation(fields: [collegeId], references: [id], onDelete: Cascade)
+  exam       String // JEE Main, JEE Advanced, CAT, NEET, BITSAT
+  courseName String // Computer Science, Medical, Management, etc.
+  category   String   @default("General") // General, OBC, SC, ST, EWS
+  round      Int      @default(1)
+  openingRank Int
+  closingRank Int
+  year       Int      @default(2025)
+  createdAt  DateTime @default(now())
+}
+
+model SavedCollege {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  collegeId String
+  college   College  @relation(fields: [collegeId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, collegeId])
+}
+
+model SavedComparison {
+  id         String   @id @default(uuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name       String?
+  collegeIds String // Comma separated list of college IDs
+  createdAt  DateTime @default(now())
+}
+
+model QAPost {
+  id        String     @id @default(uuid())
+  userId    String
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  collegeId String?
+  college   College?   @relation(fields: [collegeId], references: [id], onDelete: Cascade)
+  title     String
+  content   String
+  upvotes   Int        @default(0)
+  createdAt DateTime   @default(now())
+  answers   QAAnswer[]
+}
+
+model QAAnswer {
+  id        String   @id @default(uuid())
+  postId    String
+  post      QAPost   @relation(fields: [postId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  content   String
+  upvotes   Int      @default(0)
+  createdAt DateTime @default(now())
+}
